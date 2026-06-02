@@ -81,4 +81,31 @@ i.e. host & drive a real Claude Code session, not just observe one.
 
 **Suggested split:** backend = SDK host + `canUseTool` → WebSocket decision channel + session
 lifecycle; frontend = input box + wiring the existing 举牌 card to clickable buttons that POST
-the answer back. Do a `canUseTool` / `AskUserQuestion` spike first.
+the answer back.
+
+### Spike results — VERIFIED 2026-06-02 (`@anthropic-ai/claude-agent-sdk` 0.3.160)
+Throwaway scripts in `spike/` (its `node_modules` is git-ignored). Verdict: **GREEN, fully de-risked.**
+
+- **Drive a session:** `query({ prompt, options })` → an async-iterable `Query` (also
+  `.interrupt()`, `.setPermissionMode()`, `.streamInput(asyncIterable)` for multi-turn input).
+  Iterate messages: `system`(subtype `init` → `session_id`), `assistant`, `user`(tool_results),
+  `result`(subtype `success` → `.result` text, `.total_cost_usd`).
+- **Auth:** no API key needed — used the existing Claude Code login (`apiKeySource: "none"`).
+- **Same transcripts:** wrote `~/.claude/projects/<encoded cwd>/<session_id>.jsonl`. Set
+  `options.cwd` to choose which project "floor" a driven session appears under in the viz.
+- **`canUseTool(toolName, input, {toolUseID, signal, …}) → PermissionResult`** fires before a
+  tool that needs a decision; the stream **pauses** until it returns. Return
+  `{ behavior:'allow', updatedInput }` or `{ behavior:'deny', message }` (the deny message is
+  surfaced to the model). Both directions proven.
+- **`AskUserQuestion` → `canUseTool`:** confirmed. Input is
+  `{ questions:[{question, header, options:[{label, description, preview?}], multiSelect}] }`.
+  Supply the answer by returning `{ behavior:'allow', updatedInput:{ questions, answers } }`
+  where **`answers` is `{ [questionText]: "<chosen label>" }`** (multi-select = comma-separated).
+  The session then continues on the injected choice. → wire the 举牌 card's option buttons here.
+- **Permission nuance:** auto-safe calls (e.g. `Bash echo`, read-only) are approved by Claude
+  Code's built-in classifier and **skip `canUseTool`** — even with `settingSources: []`.
+  Side-effecting tools (`Write`/`Edit`, non-safe Bash) **do** route to `canUseTool`. So to make a
+  tool's approval surface on the page, don't pre-approve it (keep it out of `allowedTools` and out
+  of settings rules); harmless read-only calls won't nag the user. Use `settingSources: []` for a
+  clean "SDK isolation" baseline (no host machine allow-rules leaking in).
+- Cost of the whole spike: ~$0.25 across 4 `haiku` runs.
