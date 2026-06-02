@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Office</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden;
+    background: #15122a; color: #eee;
+    font-family: "Segoe UI", system-ui, "Microsoft YaHei", sans-serif; }
+  #hud { position: fixed; top: 12px; left: 16px; z-index: 10; font-size: 13px;
+    letter-spacing: .5px; text-shadow: 0 1px 3px #000; user-select: none; }
+  #hud .title { font-size: 17px; font-weight: 700; }
+  #mode { margin-left: 10px; padding: 2px 9px; border-radius: 11px;
+    background: #43378a; font-size: 11px; vertical-align: 2px; }
+  #stat { margin-left: 10px; color: #b9b2e0; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+  <div id="hud">
+    <span class="title">🏢 AGENT OFFICE</span>
+    <span id="mode">connecting…</span>
+    <span id="stat"></span>
+  </div>
+  <canvas id="c"></canvas>
+  <script src="app.js"></script>
+</body>
+</html>

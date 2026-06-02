@@ -1,0 +1,27 @@
+# --- dependencies (rebuild with `npm install`) ---
+node_modules/
+
+# --- 🔴 PRIVACY: recorded event streams contain REAL transcript text ---
+# say / prompt / label captured from live sessions — and in --all mode, text
+# from OTHER projects on the machine. Never publish these to a public repo.
+recordings/
+*.ndjson
+
+# --- secrets (Agent SDK phase): real keys live in .env, which stays local ---
+.env
+.env.local
+.env.*.local
+
+# --- machine-local Claude Code settings (per-developer permissions etc.) ---
+.claude/settings.local.json
+
+# --- personal launchers / scratch ---
+运行.bat
+运行.txt
+新建文件夹/
+
+# --- logs & OS cruft ---
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

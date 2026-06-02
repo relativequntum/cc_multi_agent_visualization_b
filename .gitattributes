@@ -1,0 +1,3 @@
+# Normalize line endings so two developers on different OSes don't churn diffs.
+* text=auto eol=lf
+*.bat text eol=crlf

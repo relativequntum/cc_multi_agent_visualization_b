@@ -1,0 +1,16 @@
+{
+  "name": "agent-office",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Pixel-office visualization of Claude Code main / sub / workflow agents (showcase + self-use).",
+  "scripts": {
+    "test:parse": "node test/parse-probe.js",
+    "watch": "node src/server.js",
+    "watch:all": "node src/server.js --all",
+    "replay": "node src/server.js --replay"
+  },
+  "dependencies": {
+    "chokidar": "^4.0.3",
+    "ws": "^8.18.0"
+  }
+}
