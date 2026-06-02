@@ -108,4 +108,53 @@ Throwaway scripts in `spike/` (its `node_modules` is git-ignored). Verdict: **GR
   tool's approval surface on the page, don't pre-approve it (keep it out of `allowedTools` and out
   of settings rules); harmless read-only calls won't nag the user. Use `settingSources: []` for a
   clean "SDK isolation" baseline (no host machine allow-rules leaking in).
-- Cost of the whole spike: ~$0.25 across 4 `haiku` runs.
+- **Transcript timing (spike 5) — the load-bearing check:** while `canUseTool` is PAUSED on an
+  `AskUserQuestion`, the tool_use line is on disk in **~1 ms**. So the existing watcher can emit
+  `needs_confirm` for the 举牌 *before* the user answers — **watcher-only sourcing of the 举牌 is
+  viable**, no host-side card needed for AskUserQuestion. Also confirmed: multi-select answer is a
+  **comma-joined string** (`{[questionText]: "Cheese, Olives"}`).
+- Cost of the whole spike: ~$0.45 across 5 `haiku` runs.
+
+### v1 architecture — page-driven interactive mode (LOCKED 2026-06-02, via grill)
+**Positioning:** primary mode — the page becomes the main way to run Claude Code; `--all`
+observation demotes to a read-only "other sessions" view. v1 closed loop = **free-form input +
+AskUserQuestion answers + side-effecting tool approval**, for ONE hosted session.
+
+- **Process / modules:** in-process host; new **`src/sdk-host.js`** (class: `start({cwd})`,
+  `sendInput(text)`, `respondDecision(toolUseId, answers|behavior)`, `interrupt()`). `server.js`
+  instantiates it and relays its events to the WS. One persistent `Query` fed via
+  `streamInput()` (AsyncIterable prompt) so `interrupt()`/`setModel()` stay available.
+  `watcher`=read, `sdk-host`=drive, `server`=route.
+- **Render source (verified):** the **AskUserQuestion 举牌 comes from the existing watcher**
+  (tool_use on disk ~1 ms). Side-effecting **tool-approval cards are NOT in the transcript → the
+  HOST emits a new `needs_approval` event**. **Cold-start:** host emits a synthetic `agent_spawn`
+  placeholder on `session_start`, deduped by session id when the real transcript spawn arrives.
+- **Bidirectional protocol** (same single WS + a `kind` field): ↑ `session_start{cwd?}`,
+  `user_input{text}`, `decision_answer{toolUseId, answers}`, `session_interrupt`. ↓ existing
+  events + `needs_approval`; the `hello` snapshot now carries `pendingDecisions[]` for reconnect
+  re-show. `answers = {[questionText]: label}` (multiSelect comma-joined). `needs_confirm` must now
+  carry a `toolUseId` so `decision_answer` correlates to the paused `canUseTool` resolver.
+- **Permissions:** load the user's **real settings** (NOT `settingSources:[]`) so trusted-tool
+  rules apply — only unapproved side-effecting tools + AskUserQuestion surface. Resolver **holds
+  indefinitely while connected**; **auto-deny side-effecting tools only on disconnect**
+  (fail-closed); **no blanket timeout** (a timer-deny would inject a tool_result → `thinking` →
+  the renderer's "thinking clears 举牌" pitfall, and silently deny while you decide). Idempotent
+  resolve guard.
+- **Safety rails:** `maxTurns` cap (~30, adjustable) + live cost HUD (`total_cost_usd`) + a soft
+  cost cap that pauses and asks "continue?" + an append-only `decisions.log` of every allow/deny.
+- **Model:** inherit the CC default (do not pass `options.model`); no model UI in v1.
+- **Network / auth:** `listen(PORT,'127.0.0.1')` + WS Origin allowlist on upgrade + a per-launch
+  random token delivered via the **URL fragment** (`#token=`, not query string, so it stays out of
+  Referer/server logs); the client reads it and sends it on the WS first frame.
+- **UI:** reuse the 举牌 card with clickable option buttons (AskUserQuestion) + a tool-approval
+  card (approve/deny) for `needs_approval`. A **DOM footer** holds the persistent input box + Send
+  + Stop + the cost/turns HUD (DOM, not canvas — keeps the renderer pure Canvas).
+- **Robustness:** wrap the host `query` loop in try/catch; a host crash must NOT take down the WS
+  broadcaster (read-only floors keep rendering); on crash auto-deny pending + mark the hosted
+  manager a ghost. Multi-tab = multiple views, last-write-wins + idempotent resolve; controller
+  election deferred.
+- **v2 (deferred):** multiple concurrent sessions, model picker, token streaming, worker-thread
+  isolation, hard cost ceiling, structured audit store, controller election.
+
+> A concrete milestone build plan (M1…Mn with exact files/functions + acceptance) lives in
+> `docs/BUILD-PLAN.md`.
