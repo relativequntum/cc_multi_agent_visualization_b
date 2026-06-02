@@ -40,7 +40,7 @@ Claude Code writes:  <session>.jsonl · subagents/agent-*.jsonl · subagents/wor
   └─ src/watcher.js   chokidar tail, read appended bytes by offset, + workflow meta + file-idle fallback
   └─ src/normalize.js classifyPath() + lineToEvents()  →  small render events
   └─ src/server.js    HTTP static + WebSocket broadcast + record to recordings/ + replay + --all
-  └─ public/app.js    pure-Canvas renderer (no framework): floors, pixel characters, bubbles, camera
+  └─ public/app.js    entry — wires public/viz/* (core·constants·state·input·events·layout·scene·text·characters·net) + the frame() loop; pure Canvas, no framework, native ES modules
 ```
 - **Role by path:** `<uuid>.jsonl` = manager (`main`); `…/subagents/agent-*` = temp worker (`subagent`); `…/subagents/workflows/wf_*/agent-*` = workshop worker (`workflow_agent`). Double-checked by content field `attributionAgent`.
 
@@ -61,7 +61,7 @@ Claude Code writes:  <session>.jsonl · subagents/agent-*.jsonl · subagents/wor
 - **Timestamp eats the bubble:** a leading `[mm-dd hh:mm]` reply prefix would fill a one-line bubble — `stripLeadTs()` removes it from the preview (the expand overlay keeps it).
 
 ## Conventions
-- `public/app.js` is **pure Canvas, no framework**. Keep it that way unless we decide otherwise together.
+- The renderer (`public/app.js` entry + `public/viz/*` modules) is **pure Canvas, no framework**, loaded as **browser-native ES modules** (no build step). Keep it that way unless we decide otherwise together. Shared mutable state lives in stable-reference objects (`view`, `cam`, `pointer`, the `agents`/`groups` maps, `bubbleHits`) — mutate them, never rebind across modules.
 - Don't truncate aggressively in the renderer — the bubble shows one line; hover/click expands to the full (≤500) text.
 - Keep the data layer "performance-first": read only the few fields needed to drive charming animation, not a faithful transcript.
 
@@ -70,6 +70,6 @@ Claude Code writes:  <session>.jsonl · subagents/agent-*.jsonl · subagents/wor
 - **Next phase — interactivity:** drive a Claude Code session *from the page* (input + decisions/approvals) via the **Claude Agent SDK** (`@anthropic-ai/claude-agent-sdk`): streaming input + `canUseTool` for approvals/`AskUserQuestion`. The SDK writes the **same** transcript files, so this viz keeps working unchanged. See `docs/DESIGN.md`.
 
 ## Collaboration
-- **Trunk-based:** commit small, push to `main`, pull often. `public/app.js` is one big file — split work **backend (`src/` + SDK host) vs frontend (`public/`)** to avoid conflicts, and consider modularizing `app.js` into `public/viz/*` early.
+- **Trunk-based:** commit small, push to `main`, pull often. The renderer is split into `public/viz/*` modules (core·constants·state·input·events·layout·scene·text·characters·net) behind a thin `public/app.js` entry — split work **backend (`src/` + SDK host) vs frontend (`public/viz/*`)** to avoid conflicts. The interactive phase mostly touches `input.js`/`text.js`/`net.js`/`app.js`.
 - **Never commit** `recordings/` (real transcript text, incl. other projects) or `.env` (keys). `.gitignore` enforces both — keep it that way.
 - Full design rationale & decisions: **`docs/DESIGN.md`**.

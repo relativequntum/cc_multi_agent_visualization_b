@@ -127,7 +127,13 @@ the in-memory `history` so a fresh/reconnecting client catches up.
 
 ---
 
-## 6. Renderer (`public/app.js`, pure Canvas)
+## 6. Renderer (`public/viz/*`, pure Canvas)
+
+The renderer is **native ES modules** (no build step): a thin `public/app.js` entry imports
+`public/viz/*` (core · constants · state · input · events · layout · scene · text · characters ·
+net) and runs the `frame()` loop. Shared mutable state lives in stable-reference objects
+(`view`, `cam`, `pointer`, the `agents`/`groups` maps, `bubbleHits`) — mutate, never rebind.
+
 
 - **Floors:** each session is a horizontal floor, labelled by project name + a short session
   id; camera scroll (wheel + scrollbar); manager occupies its own top band so its text never
@@ -284,9 +290,9 @@ hit-test math is untouched); the placeholder is replaced in place, never via `ag
 - **Trunk-based:** commit small, push to `main`, pull often. Public repo:
   `https://github.com/relativequntum/cc_multi_agent_visualization_b` (note: the GitHub id is
   `relativequntum` — intentional spelling).
-- **Split to avoid conflicts:** `public/app.js` is one big file. Work **backend (`src/` + the
-  new SDK host) vs frontend (`public/`)**; consider modularizing `app.js` into `public/viz/*`
-  early.
+- **Split to avoid conflicts:** the renderer is modularized into `public/viz/*` behind a thin
+  `public/app.js` entry. Work **backend (`src/` + the new SDK host) vs frontend
+  (`public/viz/*`)**; the interactive phase mostly touches `input.js`/`text.js`/`net.js`/`app.js`.
 - **Conventions:** `public/app.js` is **pure Canvas, no framework** — keep it that way; the
   interactive footer/HUD live in the DOM, not the canvas. Don't truncate aggressively in the
   renderer (one-line bubble; hover/click expands to the ≤500 full text). Keep the data layer
@@ -312,8 +318,10 @@ src/
   server.js          HTTP static + WebSocket broadcast + record/replay + --all
   (sdk-host.js)      NEW in the interactive phase — the Agent-SDK host
 public/
-  index.html         shell + HUD (+ DOM footer in the interactive phase)
-  app.js             pure-Canvas renderer: floors, pixel characters, bubbles, 举牌, camera
+  index.html         shell + HUD (+ DOM footer in the interactive phase); loads app.js as a module
+  app.js             thin entry: wires viz/* + the frame() loop
+  viz/               renderer modules (native ES modules, pure Canvas):
+                       core·constants·state·input·events·layout·scene·text·characters·net
 test/                offline normalizer + ws-probe chain checks
 spike/               throwaway Agent-SDK feasibility scripts (node_modules git-ignored)
 recordings/          recorded event streams — git-ignored (privacy)
