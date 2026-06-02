@@ -41,7 +41,9 @@ Canvas 渲染 (public/app.js)   经理 · 临时工 · 车间
 - [x] **文本层**：经理 📥/📤 双气泡、工人成果气泡（短暂）、悬停预览/点击钉住展开、`AskUserQuestion` 脉冲举牌 + 镜头自动跟随
 - [ ] **下一阶段·交互**：用 Agent SDK 在页面上驱动会话（输入 + 决策/审批）。详见 `docs/DESIGN.md`
 
-> 设计决策、踩坑与下一阶段路线见 **`docs/DESIGN.md`**；Claude Code 协作约定见 **`CLAUDE.md`**。
+> **新接手？先读 [`docs/PROJECT.md`](docs/PROJECT.md)——一篇读完就懂全貌（设计 + 计划）。**
+> 细分：设计决策与 spike 证据 `docs/DESIGN.md`；下一阶段构建步骤 `docs/BUILD-PLAN.md`；Claude Code 操作速查 `CLAUDE.md`。
+> 阅读顺序：README → `docs/PROJECT.md`（完整设计+计划）→ `docs/DESIGN.md`（原理，可选）→ `docs/BUILD-PLAN.md`（写码时按里程碑查）。
 
 ## 协作 / Contributing
 

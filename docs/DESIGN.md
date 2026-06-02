@@ -51,7 +51,7 @@ Worker grid pitch and room cell size are widened so neighbouring bubbles can't c
 pulled apart). When in doubt, widen spacing rather than shrink text.
 
 ## Pitfalls
-See `CLAUDE.md` → "Hard-won pitfalls". The big five: completion≠`stop_reason`; the manager
+See `CLAUDE.md` → "Hard-won pitfalls". The big six: completion≠`stop_reason`; the manager
 is never terminal; chokidar v4 has no glob; staleness is absolute 60 min; `needs_confirm`
 clears on the next `thinking`. Plus `stripLeadTs()` for the timestamp-prefix-eats-bubble issue.
 
